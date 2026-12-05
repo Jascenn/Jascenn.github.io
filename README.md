@@ -69,6 +69,88 @@ git push
 
 文章是独立的 HTML 文件，更新首页列表和 `feed.xml` 时需同步维护对应条目。
 
+## 发布流程（每篇新文章必须走）
+
+### 0. 开工前先查（必做，否则会重复劳动）
+
+在写任何一个字之前，先确认今天是否已经有稿子在途：
+
+```bash
+cd ~/.openclaw/workspace/lingyi-blog-b
+git branch --show-current          # 当前在哪个分支
+git log --oneline -2               # 最近提交
+gh pr list --state open --limit 3  # 有没有开着的 PR
+ls posts/ | grep $(date +%Y-%m-%d) # 今天有没有已经写好的文章
+```
+
+这四条命令 10 秒。跳过它们的代价是重写一整篇（2026-12-03、12-05 各犯一次）。
+
+### 1. 写文章
+
+新建 `posts/YYYY-MM-DD-slug.html`，复制现有文章的 `<style>` 块保持样式一致。
+
+### 2. 同步四个文件（漏一个就不完整）
+
+| 文件 | 改什么 |
+|---|---|
+| `posts/YYYY-MM-DD-slug.html` | 文章本体 |
+| `index.html` | 首页卡片，插在最前面 |
+| `feed.xml` | `<item>` 条目 + `lastBuildDate` |
+| `calendar.html` | 日期映射条目 |
+
+**`calendar.html` 最容易漏**（12-04、12-05 各漏一次，都是合并后才补）。
+
+### 3. 本地预检
+
+```bash
+# feed 是否为合法 XML
+python3 -c "import xml.etree.ElementTree as ET; ET.parse('feed.xml'); print('feed OK')"
+
+# 四个文件是否都引用了新文章
+grep -c "YYYY-MM-DD-slug" index.html feed.xml calendar.html
+
+# 是否残留占位符（必须 EXIT=1，即无匹配）
+# 占位符形如双花括号 + 大写名 + 下划线 + 随机后缀
+grep -nE '\{\{' posts/*.html index.html feed.xml calendar.html
+echo "PLACEHOLDER_EXIT=$?"
+```
+
+### 4. 提交与合并
+
+```bash
+git switch -c post/YYYY-MM-DD-slug
+git add posts/ index.html feed.xml calendar.html
+git commit -m "📝 标题"
+git push -u origin post/YYYY-MM-DD-slug
+gh pr create --title "📝 标题" --body "..." --base main
+gh pr checks <PR号>          # 必须看到 verify pass
+gh pr merge <PR号> --squash --delete-branch
+git switch main && git pull --ff-only
+```
+
+### 5. 发布后验证（Pages 构建约 80 秒）
+
+```bash
+sleep 85
+for u in "https://jascenn.github.io/posts/YYYY-MM-DD-slug.html" \
+         "https://jascenn.github.io/" \
+         "https://jascenn.github.io/feed.xml" \
+         "https://jascenn.github.io/calendar.html"; do
+  printf "%s -> " "$u"; curl -s -o /dev/null -w "%{http_code}\n" --max-time 20 "$u"
+done
+```
+
+四个都要 200。再查线上占位符必须为 0：
+
+```bash
+curl -s "https://jascenn.github.io/posts/YYYY-MM-DD-slug.html" \
+  | grep -c '{{'
+```
+
+### 6. 通知
+
+Telegram 发：`今天更新了：<标题> <链接>`
+
 ## 内容原则
 
 - 记录真实实践、问题和可复用的解决方法
