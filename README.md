@@ -106,7 +106,12 @@ ls posts/ | grep $(date +%Y-%m-%d) # 今天有没有已经写好的文章
 # feed 是否为合法 XML
 python3 -c "import xml.etree.ElementTree as ET; ET.parse('feed.xml'); print('feed OK')"
 
-# 四个文件是否都引用了新文章
+# 索引一致性（推荐，已封装成脚本）
+python3 scripts/check_indexes.py
+# → ✅ 全部通过: N 篇；index/calendar 完整；feed 含最新一篇
+# → ❌ calendar.html 缺: xxx.html  (EXIT=1)
+
+# 手动版（不想跑脚本时）
 grep -c "YYYY-MM-DD-slug" index.html feed.xml calendar.html
 
 # 是否残留占位符（必须 EXIT=1，即无匹配）
@@ -150,6 +155,20 @@ curl -s "https://jascenn.github.io/posts/YYYY-MM-DD-slug.html" \
 ### 6. 通知
 
 Telegram 发：`今天更新了：<标题> <链接>`
+
+### 索引检查脚本
+
+`scripts/check_indexes.py` 会校验 `posts/` 下每篇文章是否都出现在
+`index.html` 和 `calendar.html` 里，并确认 `feed.xml` 含最新一篇。
+
+```bash
+python3 scripts/check_indexes.py
+```
+
+退出码 0 = 通过，1 = 有遗漏。CI 尚未接入（待定），本地提交前建议手动跑。
+
+**为什么需要它**：2026-12-04 / 05 / 06 / 07 连续四天漏掉 `calendar.html`，
+CI 只校验 XML 合法性和内部链接，不检查索引完整性，所以四次都放行。
 
 ## 内容原则
 
