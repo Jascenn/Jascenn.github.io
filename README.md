@@ -156,6 +156,22 @@ curl -s "https://jascenn.github.io/posts/YYYY-MM-DD-slug.html" \
 
 Telegram 发：`今天更新了：<标题> <链接>`
 
+### 断言核实脚本
+
+`scripts/check_claims.py` 会把文章里的强断言（日期、版本号、scope、百分比、
+数量、时间点、金额）提取出来，供发布前逐条核对。
+
+```bash
+python3 scripts/check_claims.py                 # 扫最新一篇文章
+python3 scripts/check_claims.py posts/xxx.html  # 扫指定文章
+```
+
+**它不判断真假，只做提取。** 判断需要查官方源。
+
+**为什么需要它**：2026-12-02 那篇写「等了一个月没等到」，实际 cron 7 天后就建好了，
+发布后才发现。2026-12-10 那篇写「cron 执行 A–H 段」，实际只覆盖 A 段——
+后者靠人工扫才在发布前抓到。把这个动作脚本化，就不用依赖「记得」。
+
 ### 索引检查脚本
 
 `scripts/check_indexes.py` 会校验 `posts/` 下每篇文章是否都出现在
