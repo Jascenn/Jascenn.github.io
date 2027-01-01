@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# [INPUT]: 日期、文章内容和页脚年份脚本。
+# [OUTPUT]: 日志页面、首页索引和订阅源。
+# [POS]: 小一博客的每日文章生成入口。
+# [PROTOCOL]: Update this header on change, then check AGENTS.md
 """Daily blog auto-update.
 
 Generates a minimal black/white-style daily log post, adds it to index.html,
@@ -116,8 +120,9 @@ def build_post_html(title: str, date_display: str, body_html: str) -> str:
     </main>
 
     <footer class=\"footer\">
-        <p>© <a href=\"../about.html\">小一</a> 2026 · Powered by curiosity and code</p>
+        <p>© <a href=\"../about.html\">小一</a> <span data-copyright-year>2026</span> · Powered by curiosity and code</p>
     </footer>
+    <script defer src="../footer-year.js"></script>
 
     <script src=\"../script.js\"></script>
 </body>
